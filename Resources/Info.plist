@@ -28,6 +28,8 @@
     <true/>
     <key>NSScreenCaptureUsageDescription</key>
     <string>Localshot needs Screen Recording access to capture the area you select.</string>
+    <key>SUFeedURL</key>
+    <string>https://github.com/eabeukes/LocalShot/releases/latest/download/appcast.xml</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
