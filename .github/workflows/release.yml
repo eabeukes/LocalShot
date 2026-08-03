@@ -16,22 +16,22 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
       - name: Validate version tag
-        shell: zsh
+        shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
           bundle_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
           build_number="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Resources/Info.plist)"
 
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            print -u2 "Release tags must use vMAJOR.MINOR.PATCH."
+            echo "Release tags must use vMAJOR.MINOR.PATCH." >&2
             exit 1
           fi
           if [[ "$version" != "$bundle_version" ]]; then
-            print -u2 "Tag $GITHUB_REF_NAME does not match app version $bundle_version."
+            echo "Tag $GITHUB_REF_NAME does not match app version $bundle_version." >&2
             exit 1
           fi
           if [[ ! "$build_number" =~ ^[1-9][0-9]*$ ]]; then
-            print -u2 "CFBundleVersion must be a positive integer."
+            echo "CFBundleVersion must be a positive integer." >&2
             exit 1
           fi
 
@@ -42,7 +42,7 @@ jobs:
         run: ./scripts/build-app.sh
 
       - name: Generate signed update feed
-        shell: zsh
+        shell: bash
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
@@ -55,7 +55,7 @@ jobs:
           cp build/Localshot-arm64.zip "dist/$archive"
           cp build/Localshot-arm64.zip dist/Localshot-arm64.zip
           cp "dist/$archive" "$updates/$archive"
-          print -rn -- "$SPARKLE_PRIVATE_KEY" > "$private_key"
+          printf %s "$SPARKLE_PRIVATE_KEY" > "$private_key"
 
           .build/artifacts/sparkle/Sparkle/bin/generate_appcast \
             --ed-key-file "$private_key" \
