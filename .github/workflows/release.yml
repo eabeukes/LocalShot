@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Validate version tag
+        shell: zsh
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          bundle_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          build_number="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Resources/Info.plist)"
+
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            print -u2 "Release tags must use vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          if [[ "$version" != "$bundle_version" ]]; then
+            print -u2 "Tag $GITHUB_REF_NAME does not match app version $bundle_version."
+            exit 1
+          fi
+          if [[ ! "$build_number" =~ ^[1-9][0-9]*$ ]]; then
+            print -u2 "CFBundleVersion must be a positive integer."
+            exit 1
+          fi
+
+      - name: Build release app
+        env:
+          LOCALSHOT_REQUIRE_SPARKLE_KEY: "1"
+          LOCALSHOT_SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+        run: ./scripts/build-app.sh
+
+      - name: Generate signed update feed
+        shell: zsh
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          archive="Localshot-$version-arm64.zip"
+          updates="$RUNNER_TEMP/localshot-updates"
+          private_key="$RUNNER_TEMP/sparkle-private-key"
+
+          mkdir -p dist "$updates"
+          cp build/Localshot-arm64.zip "dist/$archive"
+          cp build/Localshot-arm64.zip dist/Localshot-arm64.zip
+          cp "dist/$archive" "$updates/$archive"
+          print -rn -- "$SPARKLE_PRIVATE_KEY" > "$private_key"
+
+          .build/artifacts/sparkle/Sparkle/bin/generate_appcast \
+            --ed-key-file "$private_key" \
+            --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" \
+            --link "https://github.com/$GITHUB_REPOSITORY" \
+            --maximum-deltas 0 \
+            --maximum-versions 1 \
+            -o appcast.xml \
+            "$updates"
+
+          cp appcast.xml dist/appcast.xml
+          cd dist
+          shasum -a 256 "$archive" Localshot-arm64.zip > SHA256SUMS
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/Localshot-*-arm64.zip \
+            dist/Localshot-arm64.zip \
+            dist/appcast.xml \
+            dist/SHA256SUMS \
+            --draft \
+            --generate-notes \
+            --title "Localshot ${GITHUB_REF_NAME#v}"
+          gh release edit "$GITHUB_REF_NAME" --draft=false

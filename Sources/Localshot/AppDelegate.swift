@@ -1,5 +1,6 @@
 import AppKit
 import Carbon
+import Sparkle
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -7,12 +8,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var globalHotKey: GlobalHotKey?
     private var preferencesController: PreferencesWindowController?
+    private var updaterController: SPUStandardUpdaterController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
            let icon = NSImage(contentsOf: iconURL) {
             NSApp.applicationIconImage = icon
+        }
+        if Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") != nil {
+            updaterController = SPUStandardUpdaterController(
+                startingUpdater: true,
+                updaterDelegate: nil,
+                userDriverDelegate: nil
+            )
         }
         configureStatusItem()
         globalHotKey = GlobalHotKey(
@@ -65,6 +74,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         preferences.target = self
         menu.addItem(preferences)
 
+        if let updaterController {
+            let checkForUpdates = NSMenuItem(
+                title: "Check for Updates…",
+                action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
+                keyEquivalent: ""
+            )
+            checkForUpdates.target = updaterController
+            menu.addItem(checkForUpdates)
+        }
+
         let about = NSMenuItem(
             title: "About Localshot…",
             action: #selector(showAbout(_:)),
@@ -99,7 +118,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "Localshot",
-            .applicationVersion: "1.0.4",
             .applicationIcon: NSApp.applicationIconImage as Any,
             .credits: NSAttributedString(
                 string: "A fast, local-only screenshot and annotation utility for macOS."
