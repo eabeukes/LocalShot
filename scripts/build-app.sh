@@ -10,7 +10,6 @@ ZIP="$ROOT/build/Localshot-arm64.zip"
 STAGING="$(mktemp -d "${TMPDIR:-/private/tmp}/localshot-app.XXXXXX")"
 APP="$STAGING/Localshot.app"
 CONTENTS="$APP/Contents"
-SIGNING_IDENTITY="${LOCALSHOT_SIGNING_IDENTITY:--}"
 SPARKLE_PUBLIC_KEY="${LOCALSHOT_SPARKLE_PUBLIC_KEY:-}"
 REQUIRE_SPARKLE_KEY="${LOCALSHOT_REQUIRE_SPARKLE_KEY:-0}"
 trap 'rm -rf "$STAGING"' EXIT
@@ -45,30 +44,12 @@ elif [[ "$REQUIRE_SPARKLE_KEY" == "1" ]]; then
 fi
 
 xattr -cr "$APP"
-if [[ "$SIGNING_IDENTITY" != "-" ]]; then
-    SPARKLE="$CONTENTS/Frameworks/Sparkle.framework"
-    codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp \
-        "$SPARKLE/Versions/B/XPCServices/Installer.xpc"
-    codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp \
-        --preserve-metadata=entitlements \
-        "$SPARKLE/Versions/B/XPCServices/Downloader.xpc"
-    codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp \
-        "$SPARKLE/Versions/B/Autoupdate"
-    codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp \
-        "$SPARKLE/Versions/B/Updater.app"
-    codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp "$SPARKLE"
-    codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp "$APP"
-else
-    codesign --force --sign - "$APP"
-fi
+codesign --force --sign - "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 ditto --noextattr --noqtn "$APP" "$OUTPUT_APP"
 xattr -d com.apple.FinderInfo "$OUTPUT_APP" 2>/dev/null || true
 ditto --norsrc --noextattr --noacl -c -k --keepParent "$OUTPUT_APP" "$ZIP"
 
-if [[ "$SIGNING_IDENTITY" == "-" ]]; then
-    echo "Note: ad-hoc signed. Set LOCALSHOT_SIGNING_IDENTITY to a stable certificate for persistent Screen Recording permission across rebuilds."
-fi
 echo "$OUTPUT_APP"
 echo "$ZIP"

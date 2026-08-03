@@ -10,7 +10,7 @@ Localshot is a local-only, Apple Silicon-native macOS screenshot utility inspire
 
 ## Download
 
-Download the latest signed build from [GitHub Releases](https://github.com/eabeukes/LocalShot/releases/latest), unzip it, and move `Localshot.app` to Applications. Release builds are produced by GitHub Actions and notarized by Apple.
+Download the latest build from [GitHub Releases](https://github.com/eabeukes/LocalShot/releases/latest), unzip it, and move `Localshot.app` to Applications. Releases are built by GitHub Actions. Because Localshot is distributed directly from GitHub rather than through Apple, macOS will ask you to confirm opening it the first time.
 
 ## Build
 
@@ -32,7 +32,7 @@ Before testing a newly built binary, manually add that Localshot app to **System
 
 All image processing is local. Localshot has no account, telemetry, upload, or image-search service.
 
-Release builds use Sparkle to check the latest GitHub Release for updates. Choose **Check for Updates…** from the menu-bar menu to check manually; Sparkle also offers automatic update checks and downloads.
+Release builds use Sparkle to check the latest GitHub Release for updates. Each update archive is cryptographically signed. Choose **Check for Updates…** from the menu-bar menu to check manually; Sparkle also offers automatic update checks and downloads.
 
 ## License
 
